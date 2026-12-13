@@ -3,11 +3,11 @@ import pandas as pd
 import streamlit as st
 
 st.set_page_config(page_title="Perbandingan Wilayah", layout="wide")
-
+BERKAS_DATA = Path(__file__).resolve().parent.parent / "data" / "penjualan.csv"
 
 @st.cache_data
 def muat_data():
-    df = pd.read_csv("data/penjualan.csv", parse_dates=["tanggal"])
+    df = pd.read_csv(BERKAS_DATA, parse_dates=["tanggal"])
     df["total"] = df["jumlah"] * df["harga_satuan"]
     return df
 
