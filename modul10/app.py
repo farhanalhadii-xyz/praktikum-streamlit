@@ -7,7 +7,7 @@ import streamlit as st
 
 st.set_page_config(page_title="Dasbor Penjualan (Deploy)", layout="wide")
 
-VERSI = "1.1"
+VERSI = "1.2"
 KOLOM_WAJIB = {
     "id_transaksi", "tanggal", "produk", "kategori",
     "wilayah", "jumlah", "harga_satuan",
@@ -40,11 +40,23 @@ def muat_bawaan(path):
     return siapkan(pd.read_csv(path))
 
 
-# 2. Kode akses (opsional): aktif hanya bila KODE_AKSES ada di secrets
-kode_benar = rahasia("KODE_AKSES")
-if kode_benar:
+# Pita penanda lingkungan: MODE SERVER bila secret LINGKUNGAN ada
+if rahasia("LINGKUNGAN"):
+    st.success("MODE SERVER")
+else:
+    st.info("MODE LOKAL")
+
+# 2. Kode akses dua peran: admin (semua fitur) dan tamu (tanpa unduh data)
+# Bila bagian [kode_akses] tidak ada di secrets, dasbor terbuka penuh (admin).
+kode_akses = rahasia("kode_akses")
+peran = "admin"
+if kode_akses:
     kode = st.sidebar.text_input("Kode akses", type="password")
-    if kode != kode_benar:
+    if kode and kode == kode_akses.get("admin"):
+        peran = "admin"
+    elif kode and kode == kode_akses.get("tamu"):
+        peran = "tamu"
+    else:
         st.title("Dasbor Penjualan")
         st.info("Masukkan kode akses pada sidebar untuk membuka dasbor.")
         st.stop()
@@ -86,7 +98,7 @@ if kata:
 
 # 5. Tampilan utama
 st.title("Dasbor Penjualan")
-st.caption(f"Praktikum 10 - versi aplikasi {VERSI}")
+st.caption(f"Praktikum 10 - versi aplikasi {VERSI} - peran: {peran}")
 
 if hasil.empty:
     st.warning("Tidak ada data yang cocok dengan filter.")
@@ -110,9 +122,10 @@ with kanan:
 
 st.subheader("Data Terfilter")
 st.dataframe(hasil, hide_index=True)
-st.download_button(
-    "Unduh data terfilter (CSV)",
-    data=hasil.to_csv(index=False).encode("utf-8"),
-    file_name="penjualan_terfilter.csv",
-    mime="text/csv",
-)
+if peran == "admin":
+    st.download_button(
+        "Unduh data terfilter (CSV)",
+        data=hasil.to_csv(index=False).encode("utf-8"),
+        file_name="penjualan_terfilter.csv",
+        mime="text/csv",
+    )
